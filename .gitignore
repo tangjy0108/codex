@@ -7,8 +7,8 @@ build/
 dist/
 *.egg-info/
 outputs/
+outputs*/
 memory/*.md
 memory/*.json
 data/*.csv
 !examples/*.csv
-
