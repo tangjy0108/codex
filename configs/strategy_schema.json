@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codex Trader Strategy",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "description",
+      "market",
+      "timeframe",
+      "side",
+      "entry",
+      "exit",
+      "risk",
+      "position"
+    ],
+    "properties": {
+      "name": { "type": "string" },
+      "description": { "type": "string" },
+      "market": { "type": "string" },
+      "timeframe": { "type": "string" },
+      "side": { "type": "string", "enum": ["long", "short"] },
+      "tags": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "entry": {
+        "type": "object",
+        "required": ["all"],
+        "properties": {
+          "all": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/condition" }
+          }
+        }
+      },
+      "exit": {
+        "type": "object",
+        "required": ["any"],
+        "properties": {
+          "any": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/condition" }
+          }
+        }
+      },
+      "risk": {
+        "type": "object",
+        "required": [
+          "stop_loss_pct",
+          "take_profit_pct",
+          "max_holding_bars",
+          "fee_bps",
+          "slippage_bps"
+        ],
+        "properties": {
+          "stop_loss_pct": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "take_profit_pct": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+          "max_holding_bars": { "type": "integer", "minimum": 1 },
+          "fee_bps": { "type": "number", "minimum": 0.0 },
+          "slippage_bps": { "type": "number", "minimum": 0.0 }
+        }
+      },
+      "position": {
+        "type": "object",
+        "required": ["size_pct"],
+        "properties": {
+          "size_pct": { "type": "number", "exclusiveMinimum": 0.0, "maximum": 1.0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "condition": {
+      "type": "object",
+      "required": ["lhs", "op", "rhs"],
+      "properties": {
+        "lhs": { "type": "string" },
+        "op": { "type": "string", "enum": ["gt", "gte", "lt", "lte", "eq"] },
+        "rhs": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "number" }
+          ]
+        }
+      }
+    }
+  }
+}
+

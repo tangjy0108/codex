@@ -1,0 +1,89 @@
+[
+  {
+    "name": "trend_follow_ema",
+    "description": "Long only when price and volume are above medium trend filters.",
+    "market": "BTCUSDT",
+    "timeframe": "1h",
+    "side": "long",
+    "tags": ["trend", "ema"],
+    "entry": {
+      "all": [
+        { "lhs": "close", "op": "gt", "rhs": "ema_20" },
+        { "lhs": "volume", "op": "gt", "rhs": "volume_sma_20" }
+      ]
+    },
+    "exit": {
+      "any": [
+        { "lhs": "close", "op": "lt", "rhs": "ema_20" }
+      ]
+    },
+    "risk": {
+      "stop_loss_pct": 0.015,
+      "take_profit_pct": 0.04,
+      "max_holding_bars": 36,
+      "fee_bps": 5,
+      "slippage_bps": 3
+    },
+    "position": {
+      "size_pct": 0.95
+    }
+  },
+  {
+    "name": "mean_reversion_rsi",
+    "description": "Long shallow pullbacks while the market remains above trend.",
+    "market": "BTCUSDT",
+    "timeframe": "1h",
+    "side": "long",
+    "tags": ["mean_reversion", "rsi"],
+    "entry": {
+      "all": [
+        { "lhs": "rsi_14", "op": "lt", "rhs": 45 },
+        { "lhs": "close", "op": "gt", "rhs": "sma_20" }
+      ]
+    },
+    "exit": {
+      "any": [
+        { "lhs": "rsi_14", "op": "gt", "rhs": 55 }
+      ]
+    },
+    "risk": {
+      "stop_loss_pct": 0.01,
+      "take_profit_pct": 0.025,
+      "max_holding_bars": 18,
+      "fee_bps": 5,
+      "slippage_bps": 3
+    },
+    "position": {
+      "size_pct": 0.75
+    }
+  },
+  {
+    "name": "short_trend_ema",
+    "description": "Short when price weakens and closes below the medium trend filter.",
+    "market": "BTCUSDT",
+    "timeframe": "1h",
+    "side": "short",
+    "tags": ["short", "trend"],
+    "entry": {
+      "all": [
+        { "lhs": "close", "op": "lt", "rhs": "ema_20" },
+        { "lhs": "volume", "op": "gt", "rhs": "volume_sma_20" }
+      ]
+    },
+    "exit": {
+      "any": [
+        { "lhs": "close", "op": "gt", "rhs": "ema_20" }
+      ]
+    },
+    "risk": {
+      "stop_loss_pct": 0.015,
+      "take_profit_pct": 0.03,
+      "max_holding_bars": 24,
+      "fee_bps": 5,
+      "slippage_bps": 3
+    },
+    "position": {
+      "size_pct": 0.8
+    }
+  }
+]

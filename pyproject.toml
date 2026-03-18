@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codex-trader"
+version = "0.1.0"
+description = "Bias-aware trading research scaffold for Codex workflows"
+requires-python = ">=3.10"
+readme = "README.md"
+authors = [
+  { name = "Tang JY" }
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

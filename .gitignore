@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+outputs/
+memory/*.md
+memory/*.json
+data/*.csv
+!examples/*.csv
+
