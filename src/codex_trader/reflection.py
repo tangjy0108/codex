@@ -25,7 +25,7 @@ def build_reflection_markdown(ranked_results: list[dict[str, Any]], top_n: int =
         "## Top strategies",
     ]
     for result in top:
-        summary = result["summary"]
+        summary = _summary_for_display(result)
         lines.append(
             (
                 f"- `{result['strategy']['name']}` score={result['ranking']['score']:.2f}, "
@@ -37,7 +37,7 @@ def build_reflection_markdown(ranked_results: list[dict[str, Any]], top_n: int =
 
     lines.extend(["", "## Weakest strategies"])
     for result in bottom:
-        summary = result["summary"]
+        summary = _summary_for_display(result)
         lines.append(
             (
                 f"- `{result['strategy']['name']}` score={result['ranking']['score']:.2f}, "
@@ -72,3 +72,8 @@ def build_reflection_markdown(ranked_results: list[dict[str, Any]], top_n: int =
 def _format_counter(counter: Counter[str], top_k: int = 3) -> str:
     return ", ".join(f"{name} ({count})" for name, count in counter.most_common(top_k))
 
+
+def _summary_for_display(result: dict[str, Any]) -> dict[str, Any]:
+    if "validation" in result:
+        return result["validation"]["summary"]
+    return result["summary"]

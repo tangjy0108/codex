@@ -36,3 +36,19 @@ def load_ohlcv_csv(path: str | Path) -> list[Bar]:
     bars.sort(key=lambda bar: bar.timestamp)
     return bars
 
+
+def slice_bars(
+    bars: list[Bar],
+    *,
+    start: str | None = None,
+    end: str | None = None,
+) -> list[Bar]:
+    selected = [
+        bar
+        for bar in bars
+        if (start is None or bar.timestamp >= start) and (end is None or bar.timestamp <= end)
+    ]
+    if not selected:
+        range_text = f"start={start!r}, end={end!r}"
+        raise ValueError(f"No bars matched slice {range_text}")
+    return selected

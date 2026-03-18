@@ -126,6 +126,17 @@ python3 scripts/run_research_round.py \
   --output-dir outputs
 ```
 
+If you want train / validation / out-of-sample separation from the start:
+
+```bash
+python3 scripts/run_research_round.py \
+  --data examples/sample_btc_1h.csv \
+  --candidates examples/sample_candidates.json \
+  --split-config configs/sample_split.json \
+  --round-name sample_round \
+  --output-dir outputs
+```
+
 ## How to use this with Codex
 
 This repo is designed so Codex can act as the research coordinator rather than the simulator itself.

@@ -8,11 +8,26 @@ from .strategy import evaluate_rule_block, load_candidate_dicts, load_strategies
 from .types import BacktestResult, Bar, Strategy, Trade
 
 
-def backtest_candidates(bars: list[Bar], candidate_path: str) -> list[BacktestResult]:
+def backtest_candidates(
+    bars: list[Bar],
+    candidate_path: str,
+    *,
+    trade_start: str | None = None,
+    trade_end: str | None = None,
+) -> list[BacktestResult]:
     candidate_dicts = load_candidate_dicts(candidate_path)
     feature_rows = compute_feature_rows(bars, collect_feature_names(candidate_dicts))
     strategies = load_strategies(candidate_path)
-    return [run_backtest(strategy, bars, feature_rows) for strategy in strategies]
+    return [
+        run_backtest(
+            strategy,
+            bars,
+            feature_rows,
+            trade_start=trade_start,
+            trade_end=trade_end,
+        )
+        for strategy in strategies
+    ]
 
 
 def run_backtest(
@@ -20,6 +35,8 @@ def run_backtest(
     bars: list[Bar],
     feature_rows: list[dict[str, float | None]],
     initial_equity: float = 10_000.0,
+    trade_start: str | None = None,
+    trade_end: str | None = None,
 ) -> BacktestResult:
     fee_rate = strategy.risk.fee_bps / 10_000.0
     slippage_rate = strategy.risk.slippage_bps / 10_000.0
@@ -38,28 +55,23 @@ def run_backtest(
         current_equity = cash + (units * bar.close)
         decision_row = feature_rows[index - 1] if index > 0 else None
         started_with_position = not math.isclose(units, 0.0)
+        before_trade_window = trade_start is not None and bar.timestamp < trade_start
+        after_trade_window = trade_end is not None and bar.timestamp > trade_end
 
         if started_with_position:
-            reason, raw_exit = _gap_or_signal_exit(
-                strategy=strategy,
-                bar=bar,
-                decision_row=decision_row,
-                entry_price=entry_price,
-                bars_held=index - entry_index,
-            )
-            if reason is not None:
+            if after_trade_window:
                 cash, trade = _close_position(
                     strategy=strategy,
                     cash=cash,
                     units=units,
-                    raw_exit_price=raw_exit,
+                    raw_exit_price=bar.open,
                     fee_rate=fee_rate,
                     slippage_rate=slippage_rate,
                     exit_timestamp=bar.timestamp,
                     entry_timestamp=entry_timestamp,
                     entry_price=entry_price,
                     entry_equity=entry_equity,
-                    exit_reason=reason,
+                    exit_reason="range_end",
                     bars_held=index - entry_index,
                 )
                 trades.append(trade)
@@ -69,21 +81,27 @@ def run_backtest(
                 entry_index = -1
                 entry_equity = cash
             else:
-                intrabar_reason, intrabar_exit = _intrabar_exit(strategy, bar, entry_price)
-                if intrabar_reason is not None:
+                reason, raw_exit = _gap_or_signal_exit(
+                    strategy=strategy,
+                    bar=bar,
+                    decision_row=decision_row,
+                    entry_price=entry_price,
+                    bars_held=index - entry_index,
+                )
+                if reason is not None:
                     cash, trade = _close_position(
                         strategy=strategy,
                         cash=cash,
                         units=units,
-                        raw_exit_price=intrabar_exit,
+                        raw_exit_price=raw_exit,
                         fee_rate=fee_rate,
                         slippage_rate=slippage_rate,
                         exit_timestamp=bar.timestamp,
                         entry_timestamp=entry_timestamp,
                         entry_price=entry_price,
                         entry_equity=entry_equity,
-                        exit_reason=intrabar_reason,
-                        bars_held=index - entry_index + 1,
+                        exit_reason=reason,
+                        bars_held=index - entry_index,
                     )
                     trades.append(trade)
                     units = 0.0
@@ -91,8 +109,37 @@ def run_backtest(
                     entry_timestamp = ""
                     entry_index = -1
                     entry_equity = cash
+                else:
+                    intrabar_reason, intrabar_exit = _intrabar_exit(strategy, bar, entry_price)
+                    if intrabar_reason is not None:
+                        cash, trade = _close_position(
+                            strategy=strategy,
+                            cash=cash,
+                            units=units,
+                            raw_exit_price=intrabar_exit,
+                            fee_rate=fee_rate,
+                            slippage_rate=slippage_rate,
+                            exit_timestamp=bar.timestamp,
+                            entry_timestamp=entry_timestamp,
+                            entry_price=entry_price,
+                            entry_equity=entry_equity,
+                            exit_reason=intrabar_reason,
+                            bars_held=index - entry_index + 1,
+                        )
+                        trades.append(trade)
+                        units = 0.0
+                        entry_price = 0.0
+                        entry_timestamp = ""
+                        entry_index = -1
+                        entry_equity = cash
 
-        if math.isclose(units, 0.0) and (not started_with_position) and decision_row is not None:
+        if (
+            math.isclose(units, 0.0)
+            and (not started_with_position)
+            and decision_row is not None
+            and not before_trade_window
+            and not after_trade_window
+        ):
             if evaluate_rule_block(strategy.entry, decision_row):
                 units, cash, entry_price = _open_position(
                     strategy=strategy,
@@ -346,4 +393,3 @@ def _profit_factor(trades: list[Trade]) -> float:
     if math.isclose(gross_loss, 0.0):
         return gross_profit if gross_profit > 0 else 0.0
     return gross_profit / gross_loss
-
